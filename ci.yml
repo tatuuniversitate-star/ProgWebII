@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.4', '8.5']
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: muzeu_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, pdo_sqlite, curl, mbstring, fileinfo
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer audit
+      - run: composer cs
+      - run: composer stan
+      - name: Teste (SQLite în memorie)
+        run: composer test
+      - name: Teste (MariaDB)
+        run: composer test
+        env:
+          TEST_DB_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=muzeu_test;charset=utf8mb4'
+          TEST_DB_USER: root
+          TEST_DB_PASS: root

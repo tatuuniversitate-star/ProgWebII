@@ -1,0 +1,42 @@
+# Pornire: docker compose up --build   (aplicația: http://localhost:8080)
+# Atenție: parolele de mai jos sunt exemple pentru dezvoltare; schimbați-le înainte de orice publicare.
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      APP_ENV: development
+      APP_DEBUG: "false"
+      APP_NAME: "Muzeul Virtual"
+      APP_URL: "http://localhost:8080"
+      DB_DSN: "mysql:host=db;port=3306;dbname=muzeu;charset=utf8mb4"
+      DB_USER: muzeu_app
+      DB_PASS: ${DB_PASS:-schimba-ma-parola-de-test}
+      BCRYPT_COST: "12"
+    volumes:
+      - uploads:/var/www/html/storage/uploads
+      - logs:/var/www/html/var/log
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: muzeu
+      MARIADB_USER: muzeu_app
+      MARIADB_PASSWORD: ${DB_PASS:-schimba-ma-parola-de-test}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  uploads:
+  logs:
+  dbdata:
